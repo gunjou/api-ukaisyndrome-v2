@@ -10,6 +10,7 @@ import (
 	"api-ukaisyndrome-v2/internal/tryout"
 	"api-ukaisyndrome-v2/internal/user"
 	"api-ukaisyndrome-v2/pkg/config"
+	"api-ukaisyndrome-v2/pkg/r2"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -53,7 +54,10 @@ func registerModules(r fiber.Router, db *pgxpool.Pool, rdb *redis.Client, cfg co
 
 	// MATERI
 	materiRepo := &materi.Repository{DB: db}
-	materiService := &materi.Service{Repo: materiRepo}
+	materiService := &materi.Service{
+		Repo: materiRepo,
+		R2:   r2.New(cfg.R2Endpoint, cfg.R2Bucket, cfg.R2AccessKeyID, cfg.R2SecretAccessKey, cfg.VideoURLExpires),
+	}
 	materiHandler := &materi.Handler{Service: materiService}
 
 	materi.RegisterRoutes(protected, materiHandler)

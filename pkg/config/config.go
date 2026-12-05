@@ -3,6 +3,8 @@ package config
 import (
 	"log"
 	"os"
+	"strconv"
+	"time"
 
 	"github.com/joho/godotenv"
 )
@@ -15,6 +17,12 @@ type Config struct {
 
 	CDNStorageRoot string
 	CDNBaseURL     string
+
+	R2Endpoint        string
+	R2Bucket          string
+	R2AccessKeyID     string
+	R2SecretAccessKey string
+	VideoURLExpires   time.Duration
 }
 
 func LoadConfig() Config {
@@ -40,5 +48,19 @@ func LoadConfig() Config {
 
 		CDNStorageRoot: os.Getenv("CDN_STORAGE_ROOT"),
 		CDNBaseURL:     os.Getenv("CDN_BASE_URL"),
+
+		R2Endpoint:        os.Getenv("R2_ENDPOINT"),
+		R2Bucket:          os.Getenv("R2_BUCKET"),
+		R2AccessKeyID:     os.Getenv("R2_ACCESS_KEY_ID"),
+		R2SecretAccessKey: os.Getenv("R2_SECRET_ACCESS_KEY"),
+		VideoURLExpires:   videoURLExpires(),
 	}
+}
+
+// VIDEO_URL_EXPIRES dalam detik, default 3 jam (samakan dengan api-ukai-syndrome).
+func videoURLExpires() time.Duration {
+	if n, err := strconv.Atoi(os.Getenv("VIDEO_URL_EXPIRES")); err == nil && n > 0 {
+		return time.Duration(n) * time.Second
+	}
+	return 3 * time.Hour
 }

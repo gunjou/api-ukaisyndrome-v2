@@ -1,6 +1,7 @@
 package materi
 
 import (
+	"api-ukaisyndrome-v2/pkg/r2"
 	"api-ukaisyndrome-v2/pkg/timeutil"
 	"context"
 	"errors"
@@ -8,6 +9,7 @@ import (
 
 type Service struct {
 	Repo *Repository
+	R2   *r2.Presigner
 }
 
 func (s *Service) GetMateriPeserta(ctx context.Context, userID int, modulID int, materiType *string) ([]MateriDTO, error) {
@@ -19,7 +21,16 @@ func (s *Service) GetMateriPeserta(ctx context.Context, userID int, modulID int,
 		}
 	}
 
-	return s.Repo.GetMateriByModul(ctx, userID, modulID, materiType)
+	items, err := s.Repo.GetMateriByModul(ctx, userID, modulID, materiType)
+	if err != nil {
+		return nil, err
+	}
+	for i := range items {
+		if items[i].URL, err = s.R2.Sign(ctx, items[i].URL); err != nil {
+			return nil, err
+		}
+	}
+	return items, nil
 }
 
 
@@ -32,7 +43,16 @@ func (s *Service) GetMateriPrivatePeserta(ctx context.Context, userID int, mater
 		}
 	}
 
-	return s.Repo.GetMateriPrivateByUser(ctx, userID, materiType)
+	items, err := s.Repo.GetMateriPrivateByUser(ctx, userID, materiType)
+	if err != nil {
+		return nil, err
+	}
+	for i := range items {
+		if items[i].URL, err = s.R2.Sign(ctx, items[i].URL); err != nil {
+			return nil, err
+		}
+	}
+	return items, nil
 }
 
 

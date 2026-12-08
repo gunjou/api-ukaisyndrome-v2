@@ -64,7 +64,10 @@ func registerModules(r fiber.Router, db *pgxpool.Pool, rdb *redis.Client, cfg co
 
 	// JADWAL
 	jadwalRepo := &jadwal.Repository{DB: db}
-	jadwalService := &jadwal.Service{Repo: jadwalRepo}
+	jadwalService := &jadwal.Service{
+		Repo: jadwalRepo,
+		R2:   materiService.R2, // presigner yang sama dengan materi
+	}
 	jadwalHandler := &jadwal.Handler{Service: jadwalService}
 
 	jadwal.RegisterRoutes(protected, jadwalHandler)

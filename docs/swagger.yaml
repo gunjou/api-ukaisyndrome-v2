@@ -293,6 +293,36 @@ paths:
       summary: Get detail jadwal peserta
       tags:
       - Jadwal
+  /jadwal/{id}/materi:
+    get:
+      description: Daftar materi yang dilampirkan pada jadwal (hanya bila peserta
+        punya akses ke jadwal)
+      parameters:
+      - description: ID Jadwal
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses: {}
+      security:
+      - BearerAuth: []
+      summary: Lampiran materi jadwal
+      tags:
+      - Jadwal
+  /jadwal/materi-summary:
+    get:
+      description: 'Jumlah materi terlampir per jadwal yang bisa diakses peserta,
+        format {"<id_jadwal>": n}'
+      produces:
+      - application/json
+      responses: {}
+      security:
+      - BearerAuth: []
+      summary: Jumlah lampiran materi per jadwal
+      tags:
+      - Jadwal
   /materi/peserta/{id_materi}/progress:
     post:
       consumes:

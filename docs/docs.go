@@ -333,6 +333,24 @@ const docTemplate = `{
                 "responses": {}
             }
         },
+        "/jadwal/materi-summary": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Jumlah materi terlampir per jadwal yang bisa diakses peserta, format {\"\u003cid_jadwal\u003e\": n}",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Jadwal"
+                ],
+                "summary": "Jumlah lampiran materi per jadwal",
+                "responses": {}
+            }
+        },
         "/jadwal/{id}": {
             "get": {
                 "security": [
@@ -351,6 +369,33 @@ const docTemplate = `{
                     "Jadwal"
                 ],
                 "summary": "Get detail jadwal peserta",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "ID Jadwal",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {}
+            }
+        },
+        "/jadwal/{id}/materi": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Daftar materi yang dilampirkan pada jadwal (hanya bila peserta punya akses ke jadwal)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Jadwal"
+                ],
+                "summary": "Lampiran materi jadwal",
                 "parameters": [
                     {
                         "type": "integer",

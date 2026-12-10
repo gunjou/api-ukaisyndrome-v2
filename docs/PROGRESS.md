@@ -2,14 +2,15 @@
 
 ## Sekarang
 - Status: **dukungan Booster peserta selesai** & lolos regresi 2026-12-09 (probe lama vs baru + HTTP peserta uji). Sisa data & sesi uji 0.
-- Di-commit 2026-12-10 (lokal, belum push): 8 file booster + docs.
+- Di-commit 2026-12-10 (sudah di-push ke origin/main 2026-12-10): 8 file booster + docs.
 - Server :8080 sudah di-restart user 2026-12-10; FE peserta (`web-ukai-peserta`) sudah menampilkan jadwal & modul booster — uji browser lulus 2026-12-10, data uji 0.
-- Langkah persis berikutnya: push → deploy (dengan izin). Status bersama semua repo: `../api-ukai-syndrome/docs/PROGRESS.md`.
+- Langkah persis berikutnya: deploy manual oleh user (urutan: skema DB → Flask → Go → FE admin/mentor/peserta). Status bersama semua repo: `../api-ukai-syndrome/docs/PROGRESS.md`.
 
 ## Todo
 - [x] Frontend peserta menampilkan jadwal/modul booster (2026-12-10: `schedule.service.ts` fallback nama booster, `types/schedule.ts`); tryout booster tampil otomatis
 - [x] Commit 2026-12-10
-- [ ] Push & deploy (dengan izin)
+- [x] Push 2026-12-10
+- [ ] Deploy (manual oleh user)
 - [ ] Ditunda (hanya bila client minta): leaderboard tryout booster — `GetLeaderboard` sengaja tidak disentuh
 
 ## Selesai

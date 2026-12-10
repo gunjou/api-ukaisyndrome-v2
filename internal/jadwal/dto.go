@@ -10,6 +10,13 @@ type JadwalDTO struct {
 	IDKelompok   *int    `json:"id_kelompok"`
 	NamaKelompok *string `json:"nama_kelompok"`
 
+	IDBooster           *int    `json:"id_booster"`
+	NamaBooster         *string `json:"nama_booster"`
+	IDBoosterKelompok   *int    `json:"id_booster_kelompok"`
+	NamaBoosterKelompok *string `json:"nama_booster_kelompok"`
+	// KELAS | KELOMPOK | BOOSTER | BOOSTER_KELOMPOK
+	TargetType string `json:"target_type"`
+
 	IDMentor       int    `json:"id_mentor"`
 	NamaMentor     string `json:"nama_mentor"`
 	NicknameMentor string `json:"nickname_mentor"`

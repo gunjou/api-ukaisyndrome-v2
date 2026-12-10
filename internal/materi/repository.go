@@ -12,6 +12,30 @@ type Repository struct {
 	DB *pgxpool.Pool
 }
 
+// modulBoosterSaja: modul (alias md) yang diakses peserta ($1) lewat booster dan TIDAK
+// terjangkau lewat kelas. Jalur kelas meniru join query lama persis, supaya hasil
+// lama tidak berubah dan modul tidak terhitung dua kali.
+const modulBoosterSaja = `
+	EXISTS (
+		SELECT 1
+		FROM booster_peserta bp
+		JOIN booster b ON b.id_booster = bp.id_booster AND b.status = 1
+		JOIN booster_modul bmd ON bmd.id_booster = bp.id_booster AND bmd.status = 1
+		WHERE bp.id_peserta = $1
+		  AND bp.status = 1
+		  AND bmd.id_modul = md.id_modul
+	)
+	AND md.status = 1
+	AND NOT EXISTS (
+		SELECT 1
+		FROM modulkelas mk
+		JOIN paketkelas pk ON pk.id_paketkelas = mk.id_paketkelas
+		JOIN pesertakelas p ON p.id_paketkelas = pk.id_paketkelas
+		WHERE mk.id_modul = md.id_modul
+		  AND p.id_user = $1
+	)
+`
+
 func (r *Repository) GetMateriByModul(ctx context.Context, userID int, modulID int, materiType *string) ([]MateriDTO, error) {
 
 	query := `
@@ -62,7 +86,46 @@ func (r *Repository) GetMateriByModul(ctx context.Context, userID int, modulID i
 		result = append(result, m)
 	}
 
+	if len(result) == 0 {
+		return r.getMateriBoosterByModul(ctx, userID, modulID, materiType)
+	}
+
 	return result, nil
+}
+
+func (r *Repository) getMateriBoosterByModul(ctx context.Context, userID int, modulID int, materiType *string) ([]MateriDTO, error) {
+	query := `
+		SELECT m.id_materi, m.id_modul, m.tipe_materi, m.judul, m.url_file, m.is_downloadable
+		FROM materi m
+		JOIN modul md ON md.id_modul = m.id_modul
+		WHERE m.id_modul = $2
+			AND m.status = 1
+			AND m.visibility = 'open'
+			AND ` + modulBoosterSaja
+
+	args := []interface{}{userID, modulID}
+	if materiType != nil {
+		query += " AND m.tipe_materi = $3"
+		args = append(args, *materiType)
+	}
+	query += " ORDER BY m.created_at ASC"
+
+	rows, err := r.DB.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var result []MateriDTO
+	for rows.Next() {
+		var m MateriDTO
+		if err := rows.Scan(&m.ID, &m.IDModul, &m.Type, &m.Title, &m.URL, &m.IsDownloadable); err != nil {
+			return nil, err
+		}
+		result = append(result, m)
+	}
+
+	return result, rows.Err()
 }
 
 
@@ -235,6 +298,22 @@ func (r *Repository) GetMateriProgressMonitoring(ctx context.Context, userID int
 		return summary, nil, err
 	}
 
+	boosterFrom := `
+		FROM materi m
+		JOIN modul md ON md.id_modul = m.id_modul
+		LEFT JOIN materi_progress mp ON mp.id_materi = m.id_materi AND mp.id_user = $1
+		WHERE m.status = 1 AND m.visibility = 'open' AND ` + modulBoosterSaja
+	if modulID != nil {
+		boosterFrom += ` AND m.id_modul = $2`
+	}
+
+	var bTotal, bDibuka int
+	if err := r.DB.QueryRow(ctx, `SELECT COUNT(*), COUNT(mp.id_materi_progress) `+boosterFrom, summaryArgs...).Scan(&bTotal, &bDibuka); err != nil {
+		return summary, nil, err
+	}
+	summary.TotalMateri += bTotal
+	summary.MateriDibuka += bDibuka
+
 	summary.MateriBelumDibuka = summary.TotalMateri - summary.MateriDibuka
 	if summary.TotalMateri > 0 {
 		summary.ProgressPercentage = float64(summary.MateriDibuka) / float64(summary.TotalMateri) * 100
@@ -261,8 +340,15 @@ func (r *Repository) GetMateriProgressMonitoring(ctx context.Context, userID int
 
 	moduleQuery += `
 		GROUP BY md.id_modul, md.judul
-		ORDER BY md.id_modul ASC
 	`
+
+	// modul booster digabung; urutan tetap per id_modul seperti sebelumnya
+	moduleQuery = `SELECT * FROM (` + moduleQuery + `
+		UNION ALL
+		SELECT md.id_modul, md.judul AS nama_modul, COUNT(m.id_materi), COUNT(mp.id_materi_progress)
+		` + boosterFrom + `
+		GROUP BY md.id_modul, md.judul
+	) x ORDER BY x.id_modul ASC`
 
 	rows, err := r.DB.Query(ctx, moduleQuery, moduleArgs...)
 	if err != nil {

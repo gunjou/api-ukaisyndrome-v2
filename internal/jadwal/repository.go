@@ -19,6 +19,8 @@ type Repository struct {
 // Aturan akses:
 //   - ONLINE  -> peserta terdaftar di paket kelas jadwal (pesertakelas)
 //   - OFFLINE -> peserta anggota aktif kelompok belajar jadwal (kelompok_belajar_peserta)
+//   - BOOSTER (ONLINE/OFFLINE) -> peserta aktif booster (booster_peserta)
+//   - BOOSTER_KELOMPOK (OFFLINE) -> anggota aktif kelompok booster (booster_kelompok_peserta)
 //
 // Pakai EXISTS (bukan INNER JOIN ke tabel anggota) supaya tidak ada baris duplikat
 // dan supaya kedua jalur akses bisa digabung dengan OR.
@@ -30,6 +32,16 @@ const baseJadwalQuery = `
 		pk.nama_kelas,
 		j.id_kelompok,
 		kb.nama_kelompok,
+		j.id_booster,
+		bs.nama_booster,
+		j.id_booster_kelompok,
+		bsk.nama_kelompok AS nama_booster_kelompok,
+		CASE
+			WHEN j.id_booster IS NOT NULL THEN 'BOOSTER'
+			WHEN j.id_booster_kelompok IS NOT NULL THEN 'BOOSTER_KELOMPOK'
+			WHEN j.id_kelompok IS NOT NULL THEN 'KELOMPOK'
+			ELSE 'KELAS'
+		END AS target_type,
 
 		j.id_mentor,
 		u.nama AS nama_mentor,
@@ -70,6 +82,14 @@ const baseJadwalQuery = `
 		ON kb.id_kelompok = j.id_kelompok
 		AND kb.status = 1
 
+	LEFT JOIN booster_kelompok bsk
+		ON bsk.id_booster_kelompok = j.id_booster_kelompok
+		AND bsk.status = 1
+
+	LEFT JOIN booster bs
+		ON bs.id_booster = COALESCE(j.id_booster, bsk.id_booster)
+		AND bs.status = 1
+
 	INNER JOIN users u
 		ON u.id_user = j.id_mentor
 		AND u.status = 1
@@ -104,6 +124,35 @@ const baseJadwalQuery = `
 				  AND kbp.status = 1
 			)
 		)
+		OR
+		(
+			j.id_booster IS NOT NULL
+			AND EXISTS (
+				SELECT 1
+				FROM booster_peserta bp_akses
+				INNER JOIN booster b_akses
+					ON b_akses.id_booster = bp_akses.id_booster
+					AND b_akses.status = 1
+				WHERE bp_akses.id_booster = j.id_booster
+				  AND bp_akses.id_peserta = $1
+				  AND bp_akses.status = 1
+			)
+		)
+		OR
+		(
+			UPPER(j.type_pertemuan) = 'OFFLINE'
+			AND j.id_booster_kelompok IS NOT NULL
+			AND EXISTS (
+				SELECT 1
+				FROM booster_kelompok_peserta bkp_akses
+				INNER JOIN booster_kelompok bk_akses
+					ON bk_akses.id_booster_kelompok = bkp_akses.id_booster_kelompok
+					AND bk_akses.status = 1
+				WHERE bkp_akses.id_booster_kelompok = j.id_booster_kelompok
+				  AND bkp_akses.id_peserta = $1
+				  AND bkp_akses.status = 1
+			)
+		)
 	  )
 `
 
@@ -119,6 +168,11 @@ func scanJadwal(row rowScanner, j *JadwalDTO) error {
 		&j.NamaKelas,
 		&j.IDKelompok,
 		&j.NamaKelompok,
+		&j.IDBooster,
+		&j.NamaBooster,
+		&j.IDBoosterKelompok,
+		&j.NamaBoosterKelompok,
+		&j.TargetType,
 
 		&j.IDMentor,
 		&j.NamaMentor,

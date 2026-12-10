@@ -54,6 +54,35 @@ const aksesJadwalPeserta = `
 				  AND kbp.status = 1
 			)
 		)
+		OR
+		(
+			j.id_booster IS NOT NULL
+			AND EXISTS (
+				SELECT 1
+				FROM booster_peserta bp_akses
+				INNER JOIN booster b_akses
+					ON b_akses.id_booster = bp_akses.id_booster
+					AND b_akses.status = 1
+				WHERE bp_akses.id_booster = j.id_booster
+				  AND bp_akses.id_peserta = $1
+				  AND bp_akses.status = 1
+			)
+		)
+		OR
+		(
+			UPPER(j.type_pertemuan) = 'OFFLINE'
+			AND j.id_booster_kelompok IS NOT NULL
+			AND EXISTS (
+				SELECT 1
+				FROM booster_kelompok_peserta bkp_akses
+				INNER JOIN booster_kelompok bk_akses
+					ON bk_akses.id_booster_kelompok = bkp_akses.id_booster_kelompok
+					AND bk_akses.status = 1
+				WHERE bkp_akses.id_booster_kelompok = j.id_booster_kelompok
+				  AND bkp_akses.id_peserta = $1
+				  AND bkp_akses.status = 1
+			)
+		)
 	)
 `
 

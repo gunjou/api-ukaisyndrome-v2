@@ -14,6 +14,13 @@ type AbsensiPesertaDTO struct {
 	IDKelompok   *int    `json:"id_kelompok"`
 	NamaKelompok *string `json:"nama_kelompok"`
 
+	IDBooster           *int    `json:"id_booster"`
+	NamaBooster         *string `json:"nama_booster"`
+	IDBoosterKelompok   *int    `json:"id_booster_kelompok"`
+	NamaBoosterKelompok *string `json:"nama_booster_kelompok"`
+	// KELAS | KELOMPOK | BOOSTER | BOOSTER_KELOMPOK
+	TargetType string `json:"target_type"`
+
 	IDPeserta       int     `json:"id_peserta"`
 	NamaPeserta     string  `json:"nama_peserta"`
 	NicknamePeserta *string `json:"nickname_peserta"`
@@ -21,7 +28,7 @@ type AbsensiPesertaDTO struct {
 	Catatan         *string `json:"catatan"`
 
 	StatusKehadiran  string   `json:"status_kehadiran"`
-	CheckInAt        string   `json:"check_in_at"`
+	CheckInAt        *string  `json:"check_in_at"` // NULL untuk absensi manual oleh mentor
 	Latitude         *float64 `json:"latitude"`
 	Longitude        *float64 `json:"longitude"`
 	LocationAccuracy *float64 `json:"location_accuracy"`

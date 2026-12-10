@@ -39,7 +39,8 @@ func (r *Repository) GetTryoutByUser(ctx context.Context, userID int) ([]TryoutD
 			END as remaining_attempt,
 
 			t.access_start_at,
-			t.access_end_at
+			t.access_end_at,
+			t.created_at
 
 		FROM tryout t
 		JOIN to_paketkelas tp ON tp.id_tryout = t.id_tryout
@@ -59,8 +60,56 @@ func (r *Repository) GetTryoutByUser(ctx context.Context, userID int) ([]TryoutD
 
 		GROUP BY 
 			t.id_tryout
+	`
 
-		ORDER BY t.created_at DESC
+	// Tryout booster (tryout khusus booster, tidak terjangkau lewat kelas agar tidak dobel)
+	query = `SELECT id_tryout, judul, jumlah_soal, durasi, max_attempt, remaining_attempt, access_start_at, access_end_at
+		FROM (` + query + `
+		UNION ALL
+		SELECT
+			t.id_tryout,
+			t.judul,
+			t.jumlah_soal,
+			t.durasi,
+			t.max_attempt,
+			CASE
+				WHEN t.max_attempt > 0
+				THEN t.max_attempt - COUNT(h.id_hasiltryout)
+				ELSE 0
+			END as remaining_attempt,
+			t.access_start_at,
+			t.access_end_at,
+			t.created_at
+		FROM tryout t
+		LEFT JOIN hasiltryout h
+			ON h.id_tryout = t.id_tryout
+			AND h.id_user = $1
+			AND h.status = 1
+		WHERE
+			t.status = 1
+			AND t.visibility = 'open'
+			AND EXISTS (
+				SELECT 1
+				FROM booster_tryout bt
+				JOIN booster b ON b.id_booster = bt.id_booster AND b.status = 1
+				JOIN booster_peserta bp ON bp.id_booster = bt.id_booster AND bp.status = 1
+				WHERE bt.id_tryout = t.id_tryout
+				  AND bt.status = 1
+				  AND bp.id_peserta = $1
+			)
+			AND NOT EXISTS (
+				SELECT 1
+				FROM to_paketkelas tp
+				JOIN paketkelas pk ON pk.id_paketkelas = tp.id_paketkelas
+				JOIN pesertakelas p ON p.id_paketkelas = pk.id_paketkelas
+				WHERE p.id_user = $1
+				  AND tp.id_tryout = t.id_tryout
+				  AND tp.status = 1
+			)
+		GROUP BY
+			t.id_tryout
+		) x
+		ORDER BY x.created_at DESC
 	`
 
 	rows, err := r.DB.Query(ctx, query, userID)
@@ -119,15 +168,26 @@ func (r *Repository) GetTryoutForStart(ctx context.Context, userID int, tryoutID
 			t.id_tryout = $2
 			AND t.status = 1
 			AND t.visibility = 'open'
-			AND EXISTS (
-				SELECT 1
-				FROM to_paketkelas tp
-				JOIN paketkelas pk ON pk.id_paketkelas = tp.id_paketkelas
-				JOIN pesertakelas p ON p.id_paketkelas = pk.id_paketkelas
-				WHERE 
-					p.id_user = $1
-					AND tp.id_tryout = t.id_tryout
-					AND tp.status = 1
+			AND (
+				EXISTS (
+					SELECT 1
+					FROM to_paketkelas tp
+					JOIN paketkelas pk ON pk.id_paketkelas = tp.id_paketkelas
+					JOIN pesertakelas p ON p.id_paketkelas = pk.id_paketkelas
+					WHERE 
+						p.id_user = $1
+						AND tp.id_tryout = t.id_tryout
+						AND tp.status = 1
+				)
+				OR EXISTS (
+					SELECT 1
+					FROM booster_tryout bt
+					JOIN booster b ON b.id_booster = bt.id_booster AND b.status = 1
+					JOIN booster_peserta bp ON bp.id_booster = bt.id_booster AND bp.status = 1
+					WHERE bt.id_tryout = t.id_tryout
+					  AND bt.status = 1
+					  AND bp.id_peserta = $1
+				)
 			)
 	`
 
@@ -1959,6 +2019,24 @@ func (r *Repository) GetTunggakanByUser(
 				AND tp.status = 1
 				AND t.status = 1
 				AND t.visibility = 'open'
+
+			UNION
+
+			-- tryout dari booster yang diikuti peserta
+			SELECT t.id_tryout, t.judul, t.jumlah_soal
+			FROM tryout t
+			WHERE
+				t.status = 1
+				AND t.visibility = 'open'
+				AND EXISTS (
+					SELECT 1
+					FROM booster_tryout bt
+					JOIN booster b ON b.id_booster = bt.id_booster AND b.status = 1
+					JOIN booster_peserta bp ON bp.id_booster = bt.id_booster AND bp.status = 1
+					WHERE bt.id_tryout = t.id_tryout
+					  AND bt.status = 1
+					  AND bp.id_peserta = $1
+				)
 		),
 
 		answered_questions AS (

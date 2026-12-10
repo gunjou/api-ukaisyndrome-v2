@@ -58,6 +58,35 @@ func aksesPesertaCondition(userParam string) string {
 					  AND kbp.status = 1
 				)
 			)
+			OR
+			(
+				j.id_booster IS NOT NULL
+				AND EXISTS (
+					SELECT 1
+					FROM booster_peserta bp_akses
+					INNER JOIN booster b_akses
+						ON b_akses.id_booster = bp_akses.id_booster
+						AND b_akses.status = 1
+					WHERE bp_akses.id_booster = j.id_booster
+					  AND bp_akses.id_peserta = %[1]s
+					  AND bp_akses.status = 1
+				)
+			)
+			OR
+			(
+				UPPER(j.type_pertemuan) = 'OFFLINE'
+				AND j.id_booster_kelompok IS NOT NULL
+				AND EXISTS (
+					SELECT 1
+					FROM booster_kelompok_peserta bkp_akses
+					INNER JOIN booster_kelompok bk_akses
+						ON bk_akses.id_booster_kelompok = bkp_akses.id_booster_kelompok
+						AND bk_akses.status = 1
+					WHERE bkp_akses.id_booster_kelompok = j.id_booster_kelompok
+					  AND bkp_akses.id_peserta = %[1]s
+					  AND bkp_akses.status = 1
+				)
+			)
 		)
 	`, userParam)
 }
@@ -74,6 +103,16 @@ const absensiSelect = `
 		pk.nama_kelas,
 		j.id_kelompok,
 		kb.nama_kelompok,
+		j.id_booster,
+		bs.nama_booster,
+		j.id_booster_kelompok,
+		bsk.nama_kelompok AS nama_booster_kelompok,
+		CASE
+			WHEN j.id_booster IS NOT NULL THEN 'BOOSTER'
+			WHEN j.id_booster_kelompok IS NOT NULL THEN 'BOOSTER_KELOMPOK'
+			WHEN j.id_kelompok IS NOT NULL THEN 'KELOMPOK'
+			ELSE 'KELAS'
+		END AS target_type,
 		j.topik,
 		j.catatan,
 		ap.id_peserta,
@@ -95,6 +134,10 @@ const absensiSelect = `
 		ON pk.id_paketkelas = j.id_paketkelas
 	LEFT JOIN kelompok_belajar kb
 		ON kb.id_kelompok = j.id_kelompok
+	LEFT JOIN booster_kelompok bsk
+		ON bsk.id_booster_kelompok = j.id_booster_kelompok
+	LEFT JOIN booster bs
+		ON bs.id_booster = COALESCE(j.id_booster, bsk.id_booster)
 	INNER JOIN users u
 		ON u.id_user = ap.id_peserta
 `
@@ -112,6 +155,11 @@ func scanAbsensi(row rowScanner, a *AbsensiPesertaDTO) error {
 		&a.NamaKelas,
 		&a.IDKelompok,
 		&a.NamaKelompok,
+		&a.IDBooster,
+		&a.NamaBooster,
+		&a.IDBoosterKelompok,
+		&a.NamaBoosterKelompok,
+		&a.TargetType,
 		&a.Topik,
 		&a.Catatan,
 		&a.IDPeserta,

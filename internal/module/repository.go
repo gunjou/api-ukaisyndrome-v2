@@ -24,7 +24,21 @@ func (r *Repository) GetModulByUser(ctx context.Context, userID int) ([]ModulDTO
 		AND mk.status = 1
 		AND m.status = 1
 		AND m.visibility = 'open'
-		ORDER BY m.judul ASC
+
+		UNION
+
+		-- modul dari booster yang diikuti peserta
+		SELECT m.id_modul, m.judul
+		FROM booster_peserta bp
+		JOIN booster b ON b.id_booster = bp.id_booster AND b.status = 1
+		JOIN booster_modul bmd ON bmd.id_booster = bp.id_booster AND bmd.status = 1
+		JOIN modul m ON m.id_modul = bmd.id_modul
+		WHERE bp.id_peserta = $1
+		AND bp.status = 1
+		AND m.status = 1
+		AND m.visibility = 'open'
+
+		ORDER BY judul ASC
 	`
 
 	rows, err := r.DB.Query(ctx, query, userID)

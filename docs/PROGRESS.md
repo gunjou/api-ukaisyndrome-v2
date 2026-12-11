@@ -1,6 +1,7 @@
 # Progres — api-ukaisyndrome-v2 (Go)
 
 ## Sekarang
+- **2026-12-11: kelompok booster dihapus** — akses jadwal/absensi/lampiran peserta tidak lagi lewat `booster_kelompok_peserta`; field `id_booster_kelompok`/`nama_booster_kelompok` dihapus dari DTO jadwal & absensi. `go build` + `go vet` OK. Skema DB sudah di-drop user. **Uji HTTP :8080 34 cek lulus** (jadwal booster ONLINE & OFFLINE, modul/materi, check-in, absensi manual, akses hilang setelah dikeluarkan; sisa data & sesi uji 0). Di-commit & push 2026-12-11.
 - Status: **dukungan Booster peserta selesai** & lolos regresi 2026-12-09 (probe lama vs baru + HTTP peserta uji). Sisa data & sesi uji 0.
 - Di-commit 2026-12-10 (sudah di-push ke origin/main 2026-12-10): 8 file booster + docs.
 - Server :8080 sudah di-restart user 2026-12-10; FE peserta (`web-ukai-peserta`) sudah menampilkan jadwal & modul booster — uji browser lulus 2026-12-10, data uji 0.

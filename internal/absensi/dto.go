@@ -16,9 +16,7 @@ type AbsensiPesertaDTO struct {
 
 	IDBooster           *int    `json:"id_booster"`
 	NamaBooster         *string `json:"nama_booster"`
-	IDBoosterKelompok   *int    `json:"id_booster_kelompok"`
-	NamaBoosterKelompok *string `json:"nama_booster_kelompok"`
-	// KELAS | KELOMPOK | BOOSTER | BOOSTER_KELOMPOK
+	// KELAS | KELOMPOK | BOOSTER
 	TargetType string `json:"target_type"`
 
 	IDPeserta       int     `json:"id_peserta"`

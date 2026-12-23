@@ -880,6 +880,10 @@ func (r *Repository) GetReview(
 /*                //SECTION - ENDPOINT LIST LEADERBOARD SECTION               */
 /* ========================================================================== */
 
+// Nilai satu percobaan untuk leaderboard (alias h = hasiltryout, t = tryout).
+// Ada percobaan submitted tanpa nilai: dihitung dari jumlah benar, seperti GetUserReports.
+const attemptScore = `COALESCE(h.nilai, h.benar * 100.0 / NULLIF(t.jumlah_soal, 0), 0)`
+
 //ANCHOR - GET GLOBAL LEADERBOARD
 func (r *Repository) GetGlobalLeaderboard(ctx context.Context, tryoutID int) ([]LeaderboardItem, error) {
 
@@ -888,20 +892,22 @@ func (r *Repository) GetGlobalLeaderboard(ctx context.Context, tryoutID int) ([]
 
 			SELECT
 				h.id_user, u.nama, pk.nama_kelas,
-		 		h.attempt_ke, h.nilai, h.benar, h.start_time, h.end_time,
+		 		h.attempt_ke, ` + attemptScore + ` AS nilai, COALESCE(h.benar, 0) AS benar, h.start_time, h.end_time,
 
 				EXTRACT(EPOCH FROM (h.end_time - h.start_time))::BIGINT AS duration,
 
 				ROW_NUMBER() OVER (
 					PARTITION BY h.id_user
 					ORDER BY
-						h.nilai DESC,
-						h.benar DESC,
+						` + attemptScore + ` DESC,
+						COALESCE(h.benar, 0) DESC,
 						(h.end_time - h.start_time) ASC,
 						h.end_time ASC
 				) AS rn
 
 			FROM hasiltryout h
+			LEFT JOIN tryout t
+				ON t.id_tryout = h.id_tryout
 			JOIN users u
 				ON u.id_user = h.id_user
 			JOIN pesertakelas ps
@@ -915,7 +921,7 @@ func (r *Repository) GetGlobalLeaderboard(ctx context.Context, tryoutID int) ([]
 		)
 
 		SELECT
-			id_user, nama, nama_kelas, nilai, attempt_ke, duration
+			id_user, nama, nama_kelas, nilai, attempt_ke, COALESCE(duration, 0)
 		FROM ranked_attempt
 		WHERE rn = 1
 		ORDER BY
@@ -973,17 +979,19 @@ func (r *Repository) GetGlobalLeaderboardSummary(ctx context.Context, tryoutID i
 
 				SELECT
 					h.id_user,
-					h.nilai,
+					` + attemptScore + ` AS nilai,
 
 					ROW_NUMBER() OVER (
 						PARTITION BY h.id_user
 						ORDER BY
-							h.nilai DESC,
-							h.benar DESC,
+							` + attemptScore + ` DESC,
+							COALESCE(h.benar, 0) DESC,
 							(h.end_time - h.start_time) ASC
 					) rn
 
 				FROM hasiltryout h
+				LEFT JOIN tryout t
+					ON t.id_tryout = h.id_tryout
 
 				WHERE
 					h.id_tryout = $1
@@ -1081,8 +1089,8 @@ func (r *Repository) GetClassLeaderboard(
 				pk.nama_kelas,
 
 				h.attempt_ke,
-				h.nilai,
-				h.benar,
+				` + attemptScore + ` AS nilai,
+				COALESCE(h.benar, 0) AS benar,
 				h.start_time,
 				h.end_time,
 
@@ -1091,13 +1099,15 @@ func (r *Repository) GetClassLeaderboard(
 				ROW_NUMBER() OVER (
 					PARTITION BY h.id_user
 					ORDER BY
-						h.nilai DESC,
-						h.benar DESC,
+						` + attemptScore + ` DESC,
+						COALESCE(h.benar, 0) DESC,
 						(h.end_time - h.start_time) ASC,
 						h.end_time ASC
 				) AS rn
 
 			FROM hasiltryout h
+			LEFT JOIN tryout t
+				ON t.id_tryout = h.id_tryout
 
 			JOIN users u
 				ON u.id_user = h.id_user
@@ -1121,7 +1131,7 @@ func (r *Repository) GetClassLeaderboard(
 			nama_kelas,
 			nilai,
 			attempt_ke,
-			duration
+			COALESCE(duration, 0)
 
 		FROM ranked_attempt
 
@@ -1186,17 +1196,19 @@ func (r *Repository) GetClassLeaderboardSummary(
 
 				SELECT
 					h.id_user,
-					h.nilai,
+					` + attemptScore + ` AS nilai,
 
 					ROW_NUMBER() OVER (
 						PARTITION BY h.id_user
 						ORDER BY
-							h.nilai DESC,
-							h.benar DESC,
+							` + attemptScore + ` DESC,
+							COALESCE(h.benar, 0) DESC,
 							(h.end_time - h.start_time) ASC
 					) rn
 
 				FROM hasiltryout h
+				LEFT JOIN tryout t
+					ON t.id_tryout = h.id_tryout
 
 				JOIN pesertakelas ps
 					ON ps.id_user = h.id_user

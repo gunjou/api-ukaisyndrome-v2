@@ -1,6 +1,7 @@
 # Progres — api-ukaisyndrome-v2 (Go)
 
 ## Sekarang
+- **2026-12-23: jam akses tryout dibaca sebagai WIB** (branch `fix/jam-akses-tryout-wib`, permintaan user). Dulu `POST /tryout/:id/start` menolak "tryout not started" 7 jam pertama dan masih menerima 7 jam setelah berakhir; `status` di `GET /tryout/peserta` ikut benar. Bentuk respons tetap. Batas waktu menjawab (`SaveAnswers`, `GetSoalTryout`) sengaja tidak disentuh: `web-ukai-peserta` membatalkan kumpul bila simpan ditolak. Tes unit tanpa DB lulus; **belum di-merge & deploy**.
 - **2026-12-11: kelompok booster dihapus** — akses jadwal/absensi/lampiran peserta tidak lagi lewat `booster_kelompok_peserta`; field `id_booster_kelompok`/`nama_booster_kelompok` dihapus dari DTO jadwal & absensi. `go build` + `go vet` OK. Skema DB sudah di-drop user. **Uji HTTP :8080 34 cek lulus** (jadwal booster ONLINE & OFFLINE, modul/materi, check-in, absensi manual, akses hilang setelah dikeluarkan; sisa data & sesi uji 0). Di-commit & push 2026-12-11.
 - Status: **dukungan Booster peserta selesai** & lolos regresi 2026-12-09 (probe lama vs baru + HTTP peserta uji). Sisa data & sesi uji 0.
 - Di-commit 2026-12-10 (sudah di-push ke origin/main 2026-12-10): 8 file booster + docs.

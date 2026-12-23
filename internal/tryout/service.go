@@ -34,26 +34,7 @@ func (s *Service) GetTryoutPeserta(ctx context.Context, userID int) ([]TryoutDTO
 	now := timeutil.Now()
 
 	for i := range data {
-
-		start := data[i].AccessStartAt
-		end := data[i].AccessEndAt
-
-		if start != nil && now.Before(*start) {
-			data[i].Status = "upcoming"
-			continue
-		}
-
-		if start != nil && end != nil && now.After(*start) && now.Before(*end) {
-			data[i].Status = "ongoing"
-			continue
-		}
-
-		if end != nil && now.After(*end) {
-			data[i].Status = "ended"
-			continue
-		}
-
-		data[i].Status = "unknown"
+		data[i].Status = accessStatus(data[i].AccessStartAt, data[i].AccessEndAt, now)
 	}
 
 	return data, nil
@@ -159,11 +140,10 @@ func (s *Service) StartTryout(
 	// validasi waktu
 	//--------------------------------------------------
 
-	if t.AccessStartAt != nil && now.Before(*t.AccessStartAt) {
+	switch accessStatus(t.AccessStartAt, t.AccessEndAt, now) {
+	case "upcoming":
 		return nil, errors.New("tryout not started")
-	}
-
-	if t.AccessEndAt != nil && now.After(*t.AccessEndAt) {
+	case "ended":
 		return nil, errors.New("tryout expired")
 	}
 
